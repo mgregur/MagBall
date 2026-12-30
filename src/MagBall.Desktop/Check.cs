@@ -124,12 +124,25 @@ public static class Check
         Save("settings-no-glow");
         Click("Glow: off");
         Wait(1);
+        Click("Show controls: on");
+        if (Progress.Load(new FileStorage(output)).Settings.Controls) throw new InvalidOperationException("Hiding the controls was not saved.");
+        Wait(1);
         Click("Back");
         Expect(Screen.Paused);
         if (app.Ghost?.PositionAt(second * 1.2f - 2) is null || app.Ghost.PositionAt(second * 1.2f + 8) is not null)
             throw new InvalidOperationException("The ghost is not the best run.");
         app.Frame(new FrameInput(anchor, Restart: true), FrameSeconds);
         Expect(Screen.Playing);
+        PlayAgain(waitSeconds: 0f, "controls-hidden");
+
+        app.Frame(new FrameInput(anchor, Restart: true), FrameSeconds);
+        app.Frame(new FrameInput(anchor, Pause: true), FrameSeconds);
+        Wait(1);
+        Click("Settings");
+        Wait(1);
+        Click("Show controls: off");
+        Click("Back");
+        Click("Resume");
         PlayAgain(waitSeconds: 0f, null);
 
         Click("Next level");

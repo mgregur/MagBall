@@ -10,21 +10,29 @@ namespace MagBall.Game;
 public sealed class Feedback(Effects effects)
 {
     private World? _before;
+    private bool[] _nearing = []; // per mine: the ball is getting closer to it
+    private int _grabs; // in this attempt
 
     public Sounds? Sounds { get; set; }
 
     /// <summary>Call at the start of every attempt, so the reset itself doesn't look like an event.</summary>
-    public void Restart(World world) => _before = world.Clone();
+    public void Restart(World world)
+    {
+        _before = world.Clone();
+        _nearing = new bool[world.Level.Hazards.Count];
+        _grabs = 0;
+    }
 
     public void Watch(World world)
     {
         World before = _before ?? world;
         Level level = world.Level;
         Vector2 ball = world.Position;
+        float side = ball.X / level.HalfSize.X;
 
         if (world.Jumps != before.Jumps)
         {
-            Sounds?.Play("portal");
+            Sounds?.Play("portal", side: side);
             effects.Burst(ball, 26, 7f, Palette.Portals[0], drift: world.Velocity * 0.3f);
             effects.Ring(ball, 2.4f, Palette.Portals[0]);
             effects.Wave(before.Position, 0.35f);
@@ -33,14 +41,16 @@ public sealed class Feedback(Effects effects)
         else if (world.Attached is { } anchor && before.Attached is null)
         {
             bool repels = level.Anchors[anchor].Repels;
-            Sounds?.Play(repels ? "repel" : "grab");
+            Sounds?.PlayVaried(repels ? "repel" : "grab", side: side);
+            // Every grab of an attempt is one note higher, so a long chain climbs up a melody.
+            if (!repels) Sounds?.PlayNote("grab-note", Math.Min(_grabs++, 7), side: side);
             effects.Burst(ball, 10, 4f, repels ? Palette.Repeller : Palette.Anchor, 0.08f, 0.3f);
             effects.Ring(world.AnchorPosition(anchor), 1.6f, repels ? Palette.Repeller : Palette.Anchor, 0.35f);
             effects.Wave(world.AnchorPosition(anchor), 0.25f);
         }
         else if (world.Attached is null && before.Attached is not null && world.Status == Status.Playing)
         {
-            Sounds?.Play("release");
+            Sounds?.PlayVaried("release", side: side);
             effects.Burst(ball, 8, 3f, Palette.Ball, 0.08f, 0.3f, world.Velocity * 0.4f);
         }
 
@@ -48,7 +58,7 @@ public sealed class Feedback(Effects effects)
         if (world.Hits != before.Hits && world.HitSpeed > 1.5f)
         {
             float strength = MathF.Min(1f, world.HitSpeed / 14f);
-            Sounds?.Play("wall", 0.3f + 0.7f * strength);
+            Sounds?.PlayVaried("wall", 0.25f + 0.75f * strength, side);
             effects.Burst(world.HitPosition, 6 + (int)(18 * strength), 2f + 6f * strength, Palette.Text, 0.07f, 0.35f);
             if (world.HitSpeed > 5f) effects.Wave(world.HitPosition, 0.45f * strength);
             if (world.HitSpeed > 9f) effects.Shake(0.12f * strength);
@@ -57,7 +67,7 @@ public sealed class Feedback(Effects effects)
         for (int i = 0; i < level.Walls.Count; i++)
         {
             if (!world.IsBroken(i) || before.IsBroken(i)) continue;
-            Sounds?.Play("glass");
+            Sounds?.PlayVaried("glass", side: side);
             // Most shards around the hole, and a few from the rest of the pane.
             effects.Shatter(ball, 60, 9f, Palette.Nitro, 0.26f, 1.3f, world.Velocity * 0.35f);
             effects.Burst(ball, 30, 12f, Palette.Nitro, drift: world.Velocity * 0.3f);
@@ -72,21 +82,22 @@ public sealed class Feedback(Effects effects)
         for (int i = 0; i < level.Coins.Count; i++)
         {
             if (!world.IsCoinCollected(i) || before.IsCoinCollected(i)) continue;
-            Sounds?.Play("coin");
+            Sounds?.PlayNote("coin", world.CoinsCollected - 1, side: side);
             effects.Burst(level.Coins[i], 16, 5f, Palette.Coin);
             effects.Ring(level.Coins[i], 1.5f, Palette.Coin, 0.4f);
         }
         for (int i = 0; i < level.NitroPickups.Count; i++)
         {
             if (!world.IsPickupCollected(i) || before.IsPickupCollected(i)) continue;
-            Sounds?.Play("pickup");
+            Sounds?.PlayChord("pickup");
             effects.Burst(level.NitroPickups[i], 16, 5f, Palette.Nitro);
             effects.Ring(level.NitroPickups[i], 1.5f, Palette.Nitro, 0.4f);
         }
 
         if (world.Status == Status.Lost && before.Status != Status.Lost)
         {
-            Sounds?.Play("lost");
+            Sounds?.PlayVaried("lost", side: side * 0.5f);
+            Sounds?.Stun();
             effects.Burst(ball, 60, 10f, Palette.Ball, 0.14f, 0.7f);
             effects.Burst(ball, 24, 5f, Palette.Hazard, 0.12f, 0.6f);
             effects.Puff(ball, 16, 2.5f, Palette.Ball, 1.3f, 1.1f);
@@ -97,7 +108,6 @@ public sealed class Feedback(Effects effects)
         }
         else if (world.Status == Status.Won && before.Status != Status.Won)
         {
-            Sounds?.Play("finish");
             effects.Burst(level.Exit ?? ball, 90, 9f, Palette.Exit, 0.14f, 1.1f);
             effects.Burst(ball, 30, 6f, Palette.Ball, 0.12f, 0.9f);
             effects.Puff(level.Exit ?? ball, 14, 2f, Palette.Exit, 1.5f, 1.4f);
@@ -106,8 +116,21 @@ public sealed class Feedback(Effects effects)
             effects.Wave(level.Exit ?? ball, 1f);
         }
 
+        if (world.Status == Status.Playing) HearMines(world, before, side);
         LeaveSparks(world, before);
         _before = world.Clone();
+    }
+
+    /// <summary>A gust of air at the moment the ball has just missed a mine at speed.</summary>
+    private void HearMines(World world, World before, float side)
+    {
+        for (int i = 0; i < _nearing.Length; i++)
+        {
+            float now = Vector2.Distance(world.Position, world.DrawHazardPosition(i)), then = Vector2.Distance(before.Position, before.DrawHazardPosition(i));
+            bool nearing = now < then, near = then - world.Level.Hazards[i].Radius - World.BallRadius < 0.6f;
+            if (!nearing && _nearing[i] && near && world.Velocity.Length() > 6f) Sounds?.PlayVaried("miss", side: side);
+            _nearing[i] = nearing;
+        }
     }
 
     /// <summary>Embers behind a fast ball and hot gas behind a burning one, as many on a slow screen as on a fast one.</summary>

@@ -145,10 +145,80 @@ public sealed partial class App
 
         if (level.NitroPickups.Count > 0) DrawNitroGauge(Ui.Width - 368, 18);
         if (level.Hint != "") DrawHint(level.Hint, 21);
+        if (_progress.Settings.Controls) DrawChoice();
+        if (_progress.Settings.Controls && !_panel.Visible) DrawControls(input);
         if (_flash > 0) Ui.Shapes.Flash(new Rectangle(0, 0, Ui.Width, Ui.Height), Palette.Hazard, 0.26f * _flash / FlashSeconds);
         _panel.Draw(Ui, _tuning);
 
         if (Ui.Button("Pause", PauseButton) || input.Back || input.Pause) Pause();
+    }
+
+    /// <summary>
+    /// The keys, in the empty strip between the edge of the window and the fence. The strip gets narrower further down, so
+    /// the longest lines come first. Swing and nitro light up while they are held.
+    /// </summary>
+    private void DrawControls(FrameInput input)
+    {
+        const float left = 24, text = left + 36, keyHeight = 26, apart = 36;
+        float y = 112;
+        Ui.Shapes.Plate(new Rectangle(-60, y - 50, 270, 5 * apart + 80), 0.5f);
+
+        DrawMouse(new Vector2(left + 13, y + 13), rightButton: false, input.Down ? Palette.Anchor : Palette.Muted, input.Down ? Palette.Anchor : Palette.Text, input.Down ? 0.8f : 0f);
+        Label("Swing", text, input.Down);
+        // Like the gauge, only where there is nitro. Elsewhere the button does nothing.
+        if (_world.Level.NitroPickups.Count > 0)
+        {
+            DrawMouse(new Vector2(left + 13, y + 13), rightButton: true, input.Nitro ? Palette.Anchor : Palette.Muted, input.Nitro ? Palette.Anchor : Palette.Text, input.Nitro ? 0.8f : 0f);
+            Key("Space", text, 54, input.Nitro);
+            Label("Nitro", text + 64, input.Nitro);
+        }
+        Key("R", left, 26, false);
+        Label("Restart", text, false);
+        Key("P", left, 26, false); // Esc pauses too, but in a browser it also leaves full screen
+        Label("Pause", text, false);
+        Key("F", left, 26, false);
+        Label("Full screen", text, false);
+
+        void Key(string name, float x, float width, bool held)
+        {
+            Ui.Shapes.Glass(new Rectangle(x, y, width, keyHeight), Palette.Muted, held ? 0.5f : 0f, 6);
+            Ui.Text(name, x + width / 2, y + keyHeight / 2 - 8, 16, held ? Palette.Anchor : Palette.Text, 0.5f);
+        }
+
+        // Ends the line.
+        void Label(string text, float x, bool held)
+        {
+            Ui.Text(text, x, y + keyHeight / 2 - 9, 18, held ? Palette.Anchor : Palette.Muted);
+            y += apart;
+        }
+    }
+
+    /// <summary>
+    /// With several magnets in reach, a mouse above each one says that it can be clicked. It is bright on the one nearest to
+    /// the cursor, which a click would grab. With only one there is nothing to choose, wherever the click goes.
+    /// </summary>
+    private void DrawChoice()
+    {
+        bool choice = _target is not null && Enumerable.Range(0, _world.Level.Anchors.Count).Count(_world.IsInRange) > 1;
+        float opacity = Ui.Shapes.Opacity, units = Ui.Width / Raylib.GetScreenWidth();
+        for (int i = 0; i < _world.Level.Anchors.Count; i++)
+        {
+            bool shown = choice && i != _world.Attached && _world.IsInRange(i), chosen = i == _target;
+            Ui.Shapes.Opacity = opacity * Ui.Approach($"choice {_current} {i}", !shown ? 0f : chosen ? 1f : 0.85f, 25f);
+            Color color = !chosen ? Palette.Muted : _world.Level.Anchors[i].Repels ? Palette.Repeller : Palette.Anchor;
+            // Up to the right, because coins and nitro on the ring are usually straight above or beside the magnet.
+            DrawMouse(Renderer.ToScreen(_world.DrawAnchorPosition(i) + new Vector2(1.25f, 1.25f)) * units, rightButton: false, color, color, chosen ? 0.8f : 0f);
+        }
+        Ui.Shapes.Opacity = opacity;
+    }
+
+    /// <param name="button">Colour of the mouse button to press.</param>
+    private void DrawMouse(Vector2 center, bool rightButton, Color edge, Color button, float glow)
+    {
+        var body = new Rectangle(center.X - 11, center.Y - 13, 22, 26);
+        Ui.Shapes.Solid(body, edge, 10, glow);
+        Ui.Shapes.Solid(new Rectangle(body.X + 1.5f, body.Y + 1.5f, 19, 23), new Color(20, 26, 52, 255), 8.5f);
+        Ui.Shapes.Solid(new Rectangle(center.X + (rightButton ? 1 : -8), center.Y - 10, 7, 11), button, 3);
     }
 
     /// <summary>A line of text at the bottom, readable whatever is behind it.</summary>
@@ -239,7 +309,7 @@ public sealed partial class App
         _settingsChanged |= differentEffects || music != settings.MusicVolume;
         settings.MusicVolume = music;
         settings.EffectsVolume = effects;
-        if (differentEffects) _sounds?.Play("coin"); // to hear how loud it is now
+        if (differentEffects) _sounds?.PlayNote("coin", 0); // to hear how loud it is now
 
         settings.Ghost = Switch("Ghost", Half(2, 0), settings.Ghost);
         settings.ScreenShake = Switch("Screen shake", Half(2, 1), settings.ScreenShake);
@@ -250,7 +320,8 @@ public sealed partial class App
             settings.Quality = quality == Quality.High ? Quality.Low : quality + 1;
             _settingsChanged = true;
         }
-        if (Ui.Button("Full screen", Row(panel, 4))) _platform.ToggleFullScreen();
+        settings.Controls = Switch("Show controls", Half(4, 0), settings.Controls);
+        if (Ui.Button("Full screen", Half(4, 1))) _platform.ToggleFullScreen();
         ApplySettings();
 
         // Not while dragging, which would write a file for every step of the slider.

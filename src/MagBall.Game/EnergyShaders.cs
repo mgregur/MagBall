@@ -71,16 +71,17 @@ internal static class EnergyShaders
             }
             else if (kind < 3.5)
             {
-                // Four brackets around the magnet that a click would grab. They breathe, so they catch the eye.
-                float breath = 0.5 + 0.5 * sin(time * 5.0);
+                // Four brackets around a magnet in reach. On the one that a click would grab, data.z is 1, and they turn
+                // and breathe to catch the eye. On the others they are thin and still.
+                float breath = 0.5 + 0.5 * sin(time * 5.0) * data.z;
                 float r = 1.12 + 0.07 * breath;
-                float corner = abs(fract((angle + time * 0.5) * 4.0 / 6.28319) - 0.5) * 2.0;
+                float corner = abs(fract((angle + time * 0.5 * data.z) * 4.0 / 6.28319) - 0.5) * 2.0;
                 float arc = smoothstep(0.5, 0.5 + pixel * 2.0, corner);
-                light = line(d - r, 0.045) * arc + halo(d - r, 0.17) * (0.12 + 0.5 * arc);
-                float tick = abs(fract((angle + time * 0.5) * 4.0 / 6.28319) - 0.0);
+                light = line(d - r, mix(0.022, 0.045, data.z)) * arc * mix(0.6, 1.0, data.z) + halo(d - r, 0.17) * (0.12 + 0.5 * arc) * data.z;
+                float tick = abs(fract((angle + time * 0.5 * data.z) * 4.0 / 6.28319) - 0.0);
                 tick = min(tick, 1.0 - tick) * 1.5708 * d;
-                light += line(tick, 0.03) * step(r, d) * step(d, r + 0.22);
-                white = line(d - r, 0.03) * arc * (0.3 + 0.4 * breath);
+                light += line(tick, 0.03) * step(r, d) * step(d, r + 0.22) * data.z;
+                white = line(d - r, 0.03) * arc * (0.3 + 0.4 * breath) * data.z;
             }
             else if (kind < 4.5)
             {

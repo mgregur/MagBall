@@ -154,6 +154,9 @@ public sealed class World
         return copy;
     }
 
+    /// <summary>Whether the ball is close enough to grab this anchor.</summary>
+    public bool IsInRange(int anchor) => Vector2.Distance(AnchorPosition(anchor), Position) <= Tuning.Range;
+
     /// <summary>Of the anchors within range of the ball, the one closest to the cursor.</summary>
     public int? FindTarget(Vector2 cursor)
     {
@@ -161,10 +164,9 @@ public sealed class World
         float bestDistance = float.MaxValue;
         for (int i = 0; i < Level.Anchors.Count; i++)
         {
-            Vector2 anchor = AnchorPosition(i);
-            if (Vector2.Distance(anchor, Position) > Tuning.Range) continue;
+            if (!IsInRange(i)) continue;
 
-            float distance = Vector2.DistanceSquared(anchor, cursor);
+            float distance = Vector2.DistanceSquared(AnchorPosition(i), cursor);
             if (distance >= bestDistance) continue;
             best = i;
             bestDistance = distance;

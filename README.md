@@ -18,7 +18,8 @@ coins of a level in one run is an extra challenge.
 
 Controls: hold left mouse to swing, hold right mouse or Space for nitro, `R` restarts, `Esc` or `P` pauses, `F` switches
 to full screen. `Enter` continues with the next level. `F1` shows sliders for the physics, whose defaults are in
-`src/MagBall.Core/Tuning.cs`. The settings have the volumes, and switches for the ghost, the screen shake and the glow.
+`src/MagBall.Core/Tuning.cs`. The settings have the volumes, and switches for the ghost, the screen shake, the glow and the controls
+shown next to the level.
 
 "Graphics" in the settings changes how much the picture costs, never how the game plays. High draws the scene with up to
 four times the pixels and looks at it through a lens that bends around shock waves. Medium and Low leave that out and use
@@ -36,12 +37,19 @@ in `World.cs`, raise `Rules` in `Fingerprint.cs` for that.
 - `src/MagBall.Game`: everything both versions share, like drawing, menus and sound.
 - `src/MagBall.Desktop`: the Windows program.
 - `src/MagBall.Web`: the browser version.
+- `tools/Audio`: makes the music and the sound effects.
 - `assets`: the font (Oxanium, with its licence), the sound effects and the music.
 
-`dotnet run tools/sounds.cs` generates the sound effects and `dotnet run -c Release tools/music.cs` the music. To use
-other music, put a file named `menu`, `world1`, `world2` or `world3` into `assets/music`. It can be an `.ogg`, `.mp3` or
-`.wav` file, and is played instead of the generated `.qoa` file with the same name. Then delete the old one, so that
-players don't have to download it.
+All sound is made by a small synthesizer in `tools/Audio`:
+
+    dotnet run -c Release --project tools/Audio -- music     # or: music world2
+    dotnet run -c Release --project tools/Audio -- sounds    # or: sounds coin
+
+A piece of music consists of layers, like drums and melody. The game mixes them while it plays (`Soundtrack.cs`): quiet
+before the start, full while the nitro burns. A `.json` file next to them says how, and which chord is played when, so
+that grabs and coins sound in tune. To use other music, put a file named `menu`, `world1`, `world2` or `world3` into
+`assets/music`. It can be an `.ogg`, `.mp3` or `.wav` file, and is played instead of the layers. Then delete those, so that
+players don't have to download them.
 
 There are no pictures or models. Shaders paint the skies, and the shapes are built when the game starts, all in
 `src/MagBall.Game`:
@@ -76,9 +84,16 @@ save screenshots. The last number is the display scaling.
 
 ### On GitHub Pages
 
-Every push to `main` runs the tests on GitHub, builds the browser version and publishes it, as described in
-`.github/workflows/pages.yml`. If a test fails, the page keeps the version it had. The repository needs one setting for
-this: Settings > Pages > Source > GitHub Actions. The Actions tab shows how it went and has a button to run it again.
+The page is built on this PC and then uploaded:
+
+    dotnet run tools/publish.cs            # builds and tests, uploads nothing
+    dotnet run tools/publish.cs -- push    # the same, and then uploads it
+
+It publishes the files as they are on this PC, committed or not, to the branch `gh-pages`. The repository needs one setting
+for this: Settings > Pages > Source > Deploy from a branch > `gh-pages`, `/ (root)`.
+
+GitHub can do the same on its own computers, as described in `.github/workflows/pages.yml`. For that, set the source to
+GitHub Actions and start it on the Actions tab.
 
 ## Making levels
 

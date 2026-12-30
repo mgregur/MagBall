@@ -75,14 +75,15 @@ public sealed class Renderer
         _camera.FovY = MathF.Atan(slope) * 360f / MathF.PI;
     }
 
-    /// <param name="target">The anchor a click would grab, if any.</param>
+    /// <param name="target">The anchor a new click would grab, if any. Not always the one that is held.</param>
     /// <param name="recordTrail">False while the game is paused.</param>
     /// <param name="ghost">The run to fly beside, if any.</param>
     public void Draw(World world, int? target, bool recordTrail, Ghost? ghost)
     {
         if (recordTrail) _energy.Record(world);
+        int? active = world.Attached ?? target;
         _backdrop.Show(_theme); // paints into its own picture, so it can't wait until the scene has begun
-        _lights.Collect(world, target, Effects.Flash, _time, Quality switch { Quality.Low => 3, Quality.Medium => 6, _ => Lights.Limit });
+        _lights.Collect(world, active, Effects.Flash, _time, Quality switch { Quality.Low => 3, Quality.Medium => 6, _ => Lights.Limit });
         Camera3D camera = _camera;
         camera.Position += Effects.ShakeOffset;
         camera.Target += Effects.ShakeOffset;
@@ -107,9 +108,9 @@ public sealed class Renderer
         {
             _energy.Aim(height, bright);
             _energy.DrawBehind(world, target, _time);
-            _solids.Draw(world, target, _theme, _lights, camera.Position, _time, bright);
+            _solids.Draw(world, active, _theme, _lights, camera.Position, _time, bright);
             Effects.Draw(_time);
-            _energy.DrawFront(world, target, ghost, _time);
+            _energy.DrawFront(world, ghost, _time);
             _solids.DrawWalls(world, _theme, _lights, camera.Position, _time, bright); // last, because glass must blend over everything behind it
         }
     }

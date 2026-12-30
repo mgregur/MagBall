@@ -190,7 +190,7 @@ async Task PlayBlastDoor()
     double size = double.Parse(await browser.Evaluate("Math.min(innerWidth / 1280, innerHeight / 720)"));
     double x = double.Parse(await browser.Evaluate("innerWidth / 2")), y = double.Parse(await browser.Evaluate("innerHeight / 2"));
     await ClickAt(x, y + 49 * size); // Settings
-    await ClickAt(x, y + 159 * size); // Full screen
+    await ClickAt(x + 130 * size, y + 159 * size); // Full screen
     await Task.Delay(1000);
     Expect(await browser.Evaluate("document.fullscreenElement !== null") == "true", "the button in the settings switches to full screen");
     await browser.Screenshot(Path.Combine(output, $"{name}-full-screen-settings.png"));

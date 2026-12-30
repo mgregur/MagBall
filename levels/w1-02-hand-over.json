@@ -1,6 +1,6 @@
 {
   "name": "Hand Over",
-  "hint": "Mines send you back. Grab the next anchor in flight to steer around them. Coins are a bonus.",
+  "hint": "Mines send you back. Grab the next anchor in flight. With several in reach, you get the one nearest to the mouse.",
   "start": [-12, -3],
   "anchors": [[-8, 0], [0, 0], [8, 0]],
   "coins": [[-8, 2.5], [0, -2.5], [10.5, 0]],

@@ -15,14 +15,14 @@ public sealed class Lights
 
     /// <summary>Collects this frame's lights. The most important ones come first, because there is a limit.</summary>
     /// <param name="flash">A short light where something just burst.</param>
-    public void Collect(World world, int? target, (Vector2 Center, Color Color, float Strength) flash, float time, int limit)
+    public void Collect(World world, int? active, (Vector2 Center, Color Color, float Strength) flash, float time, int limit)
     {
         _count = 0;
         Vector2 ball = world.DrawPosition;
         if (world.Status != Status.Won) Add(ball, world.Burning ? Palette.Nitro : Palette.Ball, 7f, world.Burning ? 1.7f : 1.2f);
         if (flash.Strength > 0.01f) Add(flash.Center, flash.Color, 11f, flash.Strength * 2f);
         if (world.Level.Exit is { } exit) Add(exit, Palette.Exit, 6.5f, 1.1f + 0.15f * MathF.Sin(time * 2f));
-        if ((world.Attached ?? target) is { } anchor)
+        if (active is { } anchor)
             Add(world.DrawAnchorPosition(anchor), world.Level.Anchors[anchor].Repels ? Palette.Repeller : Palette.Anchor, 6f, world.Attached is null ? 0.6f : 1.1f);
         for (int i = 0; i < world.Level.Portals.Count; i++)
         {

@@ -21,6 +21,9 @@ public sealed class Settings
     public bool ScreenShake { get; set; } = true;
     public bool Glow { get; set; } = true;
 
+    /// <summary>Shows the keys next to the level while playing.</summary>
+    public bool Controls { get; set; } = true;
+
     /// <summary>Null until the player chooses one. The game then picks what suits the graphics card.</summary>
     public Quality? Quality { get; set; }
 }

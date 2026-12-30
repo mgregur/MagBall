@@ -40,7 +40,7 @@ public sealed class Energy
     public void ClearTrail() => _trail.Clear();
 
     /// <summary>What lies behind mines, coins and magnets.</summary>
-    /// <param name="target">The anchor a click would grab, or the one that is held.</param>
+    /// <param name="target">The anchor a new click would grab. Null hides all marks.</param>
     public void DrawBehind(World world, int? target, float time)
     {
         Level level = world.Level;
@@ -62,7 +62,7 @@ public sealed class Energy
     }
 
     /// <summary>The ball with everything that belongs to it, and the ghost.</summary>
-    public void DrawFront(World world, int? target, Ghost? ghost, float time)
+    public void DrawFront(World world, Ghost? ghost, float time)
     {
         Vector2 ball = world.DrawPosition;
         bool burning = world.Burning && world.Velocity != Vector2.Zero;
@@ -107,12 +107,14 @@ public sealed class Energy
     {
         Anchor anchor = world.Level.Anchors[index];
         Vector2 center = world.DrawAnchorPosition(index);
-        bool held = index == world.Attached, active = held || index == target;
+        bool held = index == world.Attached, active = held || (world.Attached is null && index == target);
         AddTrack(anchor.Center, anchor.Travel, anchor.Repels ? Palette.Repeller : Palette.Anchor);
+        // Brackets on everything in reach, also while the ball hangs on another one, so the next grab can be planned.
+        if (!held && target is not null && world.IsInRange(index))
+            AddField(Field.Lock, center, 1.7f, anchor.Repels ? Palette.Repeller : Palette.Anchor, index == target ? 1f : 0f);
         if (anchor.Repels)
         {
             AddField(Field.Waves, center, active ? 3.6f : 2.6f, Palette.Repeller, active ? 1f : 0f);
-            if (active && !held) AddField(Field.Lock, center, 1.7f, Palette.Repeller);
             return;
         }
         if (!active)
@@ -126,7 +128,6 @@ public sealed class Energy
         // Before the grab the ring only shows where the ball would go, so it stays fainter.
         AddField(left ? Field.RingLeft : Field.RingRight, center, world.Tuning.OrbitRadius + 0.5f,
             Raylib.Fade(Palette.Anchor, held ? 1f : 0.55f), held ? MathF.Atan2(offset.Y, offset.X) : -10f);
-        if (!held) AddField(Field.Lock, center, 1.7f, Palette.Anchor);
     }
 
     private void AddReach(World world, int? target)

@@ -31,6 +31,7 @@ public sealed partial class App
     private int _current;
     private int _tab; // the world shown on the level screen, counted from 1
     private Ghost? _ghost;
+    private int? _target; // the anchor that a new click would grab
     private bool _grabbing;
     private bool _keepHold; // paused while swinging: stay attached until the next click
     private bool _tuned; // the physics were changed during this attempt, so its time doesn't count
@@ -99,11 +100,10 @@ public sealed partial class App
         bool frozen = Screen == Screen.Paused || (Screen == Screen.Settings && InLevel);
         Renderer.Update(_world, frozen ? 0f : seconds);
 
-        int? target = null;
-        if (Screen == Screen.Playing) target = Play(input, seconds);
-        else if (!InLevel) _world.Advance(seconds);
+        _target = Screen == Screen.Playing ? Play(input, seconds) : null;
+        if (Screen != Screen.Playing && !InLevel) _world.Advance(seconds);
         _sounds?.ChooseMusic(InLevel ? $"world{_levels[_current].World}" : "menu");
-        _sounds?.Update(seconds, Screen == Screen.Playing && _world.Burning, silent: !input.Focused);
+        _sounds?.Update(seconds, Action(), Screen == Screen.Playing && _world.Burning ? _world.Velocity.Length() : null, Screen == Screen.Paused, silent: !input.Focused);
 
         _shown += seconds;
         _time = (_time + seconds) % 1000f; // small numbers, so that shaders stay precise
@@ -112,7 +112,7 @@ public sealed partial class App
 
         Raylib.BeginDrawing();
         Raylib.ClearBackground(Palette.Background);
-        Renderer.Draw(_world, target, recordTrail: !frozen && Screen != Screen.Complete, InLevel ? Ghost : null);
+        Renderer.Draw(_world, _target, recordTrail: !frozen && Screen != Screen.Complete, InLevel ? Ghost : null);
         float left = 1f - Math.Clamp(_shown / ArriveSeconds, 0f, 1f);
         Ui.Begin(arrived: 1f - left * left);
         switch (Screen)
@@ -139,7 +139,7 @@ public sealed partial class App
     /// <summary>Whether a level is on the screen, and not the ball that circles behind the menus.</summary>
     private bool InLevel => _world.Level != MenuLevel;
 
-    /// <summary>Runs the level for one frame. Returns the anchor to highlight.</summary>
+    /// <summary>Runs the level for one frame. Returns the anchor that a new click would grab.</summary>
     private int? Play(FrameInput input, float seconds)
     {
         if (_platform.Sliders) _panel.Update(input, Ui, _tuning);
@@ -174,7 +174,7 @@ public sealed partial class App
         {
             FinishLevel();
         }
-        return _world.Attached ?? _world.FindTarget(cursor);
+        return _world.FindTarget(cursor);
     }
 
     private void Restart()
@@ -195,12 +195,23 @@ public sealed partial class App
         _world.Release();
         _previousBest = _progress.Find(level)?.Time;
         _saveFailed = false;
+        _sounds?.Celebrate(_tuned ? Medal.None : level.Level.Medals?.Earned(_world.Hundredths) ?? Medal.None);
         if (_tuned) return;
 
-        _sounds?.PlayLater(level.Level.Medals?.Earned(_world.Hundredths) ?? Medal.None);
         bool allCoins = _world.CoinsCollected == level.Level.Coins.Count;
         if (_progress.Record(level, _world.Hundredths, allCoins, _world.Recording!)) Save();
     }
+
+    /// <summary>How exciting it is right now, from 0 to 1. The music follows this.</summary>
+    private float Action() => Screen switch
+    {
+        Screen.Playing when _world.Burning => 1f,
+        Screen.Playing when _world.Status == Status.Ready => 0f,
+        Screen.Playing => 0.5f + 0.25f * MathF.Min(1f, _world.Velocity.Length() / 18f),
+        Screen.Complete => _shown < 3f ? 1f : 0.3f,
+        Screen.Paused => 0.2f,
+        _ => InLevel ? 0.5f : 1f, // the music of the menu is always complete
+    };
 
     private void Save()
     {
