@@ -1,0 +1,13 @@
+{
+  "name": "Whiplash",
+  "hint": "Fly over the well. It whips you around the end of the wall.",
+  "size": [30, 20],
+  "start": [-13, 4.9],
+  "anchors": [[-9, 4.5], [4, -6.2]],
+  "wells": [[0.5, 1.5, 4.5, 48]],
+  "walls": [[-7.5, 0, 15, 3]],
+  "coins": [[-9, 7], [3.3, 1], [4, -8.7]],
+  "hazards": [[6, 1, 0.9], [10, 1.5, 0.9], [0.5, -3.5, 0.8]],
+  "exit": [-1.6, -7.2],
+  "medals": [15.35, 10.00, 6.55]
+}
