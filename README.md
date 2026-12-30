@@ -6,7 +6,7 @@ coins of a level in one run is an extra challenge.
 
 - Play: `dotnet run --project src/MagBall.Desktop`
 - Play in the browser: see below
-- Tests: `dotnet test -c Release`, which takes about a minute. For every level these check that it can be finished,
+- Tests: `dotnet test -c Release`, which takes about five minutes. For every level these check that it can be finished,
   also with all coins, that one swing isn't enough (except in the first), that nothing touches the ring around an
   anchor, and that the last jump leaves at least 0.15 s for letting go. The solver also has to reach every gold
   time, and a simulated player who misses each moment by about 0.04 s has to finish at least every third try. For one
@@ -73,6 +73,12 @@ save screenshots. The last number is the display scaling.
   screen (not in Firefox) and the console:
   `dotnet run tools/webcheck.cs -- play firefox <folder> 1.5`
 - Measure the frame rate at 1920 x 1080: `dotnet run tools/webcheck.cs -- speed chrome <folder>`
+
+### On GitHub Pages
+
+Every push to `main` runs the tests on GitHub, builds the browser version and publishes it, as described in
+`.github/workflows/pages.yml`. If a test fails, the page keeps the version it had. The repository needs one setting for
+this: Settings > Pages > Source > GitHub Actions. The Actions tab shows how it went and has a button to run it again.
 
 ## Making levels
 

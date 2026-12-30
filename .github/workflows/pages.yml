@@ -1,0 +1,71 @@
+# Tests the game, builds the browser version and publishes it on GitHub Pages.
+# The repository needs this once: Settings > Pages > Source > GitHub Actions.
+name: Publish the browser version
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # a button on the Actions tab
+
+permissions:
+  contents: read
+
+# One at a time. A newer push waits for the one that is being published.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  # The version the browser version was tested with. GitHub's computers have newer ones too, and without a global.json
+  # the newest is used.
+  SDK: 10.0.203
+
+jobs:
+  test:
+    runs-on: windows-latest # like the PC the game is made on, because the solver depends on exact calculations
+    timeout-minutes: 60
+    strategy:
+      matrix: # each on its own computer, because the solver needs minutes for every world
+        tests:
+          - DisplayName~w1-
+          - DisplayName~w2-
+          - DisplayName~w3-
+          - DisplayName!~w1-&DisplayName!~w2-&DisplayName!~w3-
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: ${{ env.SDK }}
+      - run: dotnet new globaljson --sdk-version $env:SDK --roll-forward disable
+      - run: dotnet test tests/MagBall.Tests -c Release --filter "${{ matrix.tests }}"
+
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: ${{ env.SDK }}
+      - run: dotnet new globaljson --sdk-version $env:SDK --roll-forward disable
+      - run: dotnet workload install wasm-tools
+      - run: dotnet publish src/MagBall.Web -c Release
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: src/MagBall.Web/bin/Release/net10.0/browser-wasm/AppBundle
+
+  publish:
+    needs: [test, build] # a game that fails its tests stays off the page
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v5
