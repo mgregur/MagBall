@@ -1,0 +1,10 @@
+{
+  "name": "Test: repeller",
+  "hint": "Hold the mouse button to be pushed away from the pink star, then grab the blue anchor.",
+  "start": [-12, 0],
+  "repellers": [[-13.5, -0.4]],
+  "anchors": [[2, 3]],
+  "coins": [[-6, 1.5], [2, 5.5], [4.5, 3]],
+  "hazards": [[-3, -4, 0.9], [-3, 6.5, 0.9]],
+  "exit": [8, 0]
+}

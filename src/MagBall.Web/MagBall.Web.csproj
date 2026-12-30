@@ -1,0 +1,60 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\MagBall.Game\MagBall.Game.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <WasmMainJSPath>main.js</WasmMainJSPath>
+    <WasmBuildNative>true</WasmBuildNative>
+    <WasmAllowUndefinedSymbols>true</WasmAllowUndefinedSymbols>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <EmccFlags>$(EmccFlags) -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=64MB</EmccFlags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Raylib uses these. Without them, the step that removes 9 MB of debug information rejects its code. -->
+    <WasmOptConfigurationFlags Include="--enable-nontrapping-float-to-int;--enable-sign-ext;--enable-reference-types;--enable-multivalue" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <WasmExtraFilesToDeploy Include="index.html" />
+    <WasmExtraFilesToDeploy Include="main.js" />
+    <WasmExtraFilesToDeploy Include="..\..\assets\Oxanium-license.txt" TargetPath="Oxanium-license.txt" />
+    <!-- Part of the game's virtual file system, where C# reads them like normal files. -->
+    <WasmFilesToIncludeInFileSystem Include="..\..\levels\*.json" TargetPath="levels\%(Filename)%(Extension)" />
+    <WasmFilesToIncludeInFileSystem Include="..\..\assets\**" Exclude="..\..\assets\*.txt" TargetPath="assets\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <!-- raylib.a lists the compiler features it uses. Two of them, bulk-memory-opt and call-indirect-overlong, are too new
+       for the wasm-opt that comes with .NET, which stops the build with "Unknown option". They only name parts of older
+       features, so link a copy that has the same list without those two. -->
+  <Target Name="FixRaylibFeatureList" BeforeTargets="_PrepareForBrowserWasmBuildNative">
+    <PropertyGroup>
+      <CleanRaylib>$(MSBuildProjectDirectory)\$(IntermediateOutputPath)raylib.a</CleanRaylib>
+    </PropertyGroup>
+    <ItemGroup>
+      <OriginalRaylib Include="@(NativeFileReference)" Condition="'%(Filename)%(Extension)' == 'raylib.a'" />
+      <NativeFileReference Remove="@(OriginalRaylib)" />
+      <NativeFileReference Include="$(CleanRaylib)" />
+    </ItemGroup>
+    <Exec Command="&quot;$(EmscriptenUpstreamBinPath)llvm-objcopy&quot; --remove-section=target_features --add-section=target_features=raylib-features.bin &quot;@(OriginalRaylib)&quot; &quot;$(CleanRaylib)&quot;" WorkingDirectory="$(MSBuildProjectDirectory)" />
+  </Target>
+
+  <!-- Publishing over an older build once gave a game that crashed at the start, and a clean build fixed it. Always
+       building the native part from scratch costs a few seconds and rules that out. -->
+  <Target Name="RemoveOldNativeBuild" BeforeTargets="PrepareForPublish">
+    <RemoveDir Directories="$(IntermediateOutputPath)wasm;$(IntermediateOutputPath)linked" />
+  </Target>
+
+</Project>

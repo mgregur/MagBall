@@ -1,0 +1,11 @@
+{
+  "name": "Push Off",
+  "hint": "Hold the left mouse button near the pink star to be pushed away. The longer you hold, the faster you go.",
+  "start": [-12.5, -4],
+  "repellers": [[-14, -4.5]],
+  "anchors": [[4.5, 4]],
+  "coins": [[-5, -1.5], [4.5, 6.5], [2, 4]],
+  "hazards": [[-4, 5, 0.9], [-1, -5, 0.9], [5, -3, 0.9], [10.5, 2, 0.9]],
+  "exit": [10.2, 6],
+  "medals": [10.30, 6.70, 4.40]
+}

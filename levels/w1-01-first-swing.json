@@ -1,0 +1,10 @@
+{
+  "name": "First Swing",
+  "hint": "Hold the left mouse button to swing around the anchor. Release to fly into the purple ring.",
+  "start": [-7, 0],
+  "anchors": [[-1, 0]],
+  "coins": [[-1, 2.5], [1.5, 0], [2.5, -2.5]],
+  "hazards": [[6, 3, 0.9], [3, 6, 0.9], [4, -7, 0.9]],
+  "exit": [4.5, -1.5],
+  "medals": [5.50, 3.60, 2.35]
+}

@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MagBall.Core/MagBall.Core.csproj" />
+    <Project Path="src/MagBall.Desktop/MagBall.Desktop.csproj" />
+    <Project Path="src/MagBall.Game/MagBall.Game.csproj" />
+    <Project Path="src/MagBall.Web/MagBall.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MagBall.Tests/MagBall.Tests.csproj" />
+  </Folder>
+</Solution>

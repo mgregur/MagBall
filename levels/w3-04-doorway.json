@@ -1,0 +1,12 @@
+{
+  "name": "Doorway",
+  "hint": "Portals come in pairs. Fly into one and you leave the other with the same speed and direction.",
+  "start": [-13, 0],
+  "anchors": [[-9, 0], [8, 1]],
+  "walls": [[0, 0, 1, 18]],
+  "portals": [[-4, 4, 3, -4]],
+  "coins": [[-9, 2.5], [8, 3.5], [10.5, 1]],
+  "hazards": [[-4, -5.5, 0.9], [7.5, -3.6, 0.9], [4, 6.5, 0.9]],
+  "exit": [12.5, -2.8],
+  "medals": [14.20, 9.25, 6.05]
+}

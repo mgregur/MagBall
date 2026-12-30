@@ -1,0 +1,10 @@
+{
+  "name": "Test: portal",
+  "hint": "Fly into a portal and you come out of its twin with the same speed. Then grab the next anchor.",
+  "start": [-12, 0],
+  "anchors": [[-8, 0], [8, 0]],
+  "walls": [[0, 0, 1, 18]],
+  "portals": [[-3, 5, 3.4, -5]],
+  "coins": [[-8, 2.5], [8, -2.5], [10.5, 0]],
+  "exit": [12, 4.5]
+}

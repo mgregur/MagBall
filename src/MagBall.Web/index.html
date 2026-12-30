@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MagBall</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='7' fill='%23ff963c'/></svg>">
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #080a16; color: #e8edfc; font-family: system-ui, sans-serif; }
+    /* Raylib sets the size of the picture. This stretches it over the window, whatever the display scaling. */
+    canvas { position: fixed; inset: 0; width: 100% !important; height: 100% !important; outline: none; touch-action: none; }
+    #cover { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; padding: 24px; text-align: center; background: #080a16b3; }
+    #cover[hidden], #cover [hidden] { display: none; }
+    #message { margin: 0; font-size: 22px; line-height: 1.5; max-width: 32em; }
+    progress { width: 280px; height: 10px; accent-color: #5cc8ff; }
+    button { padding: 18px 48px; border: 0; border-radius: 10px; background: #5cc8ff; color: #080a16; font: inherit; font-size: 26px; cursor: pointer; }
+    button:hover { background: #8fdaff; }
+    button:focus-visible { outline: 3px solid #e8edfc; outline-offset: 3px; }
+  </style>
+</head>
+<body>
+  <canvas id="canvas" tabindex="-1"></canvas>
+  <div id="cover">
+    <p id="message">Loading MagBall</p>
+    <progress id="progress" max="1" value="0"></progress>
+    <button id="play" hidden>Click to play</button>
+  </div>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "name": "Bank Shot",
+  "hint": "A pink star can also turn you around a corner.",
+  "start": [-12, 4],
+  "anchors": [[-9.5, 0], [8.5, 4.7]],
+  "repellers": [[9.5, -8]],
+  "walls": [[-5.5, 4.25, 1, 9.5], [-0.5, 0, 11, 1]],
+  "coins": [[-9.5, -2.5], [5, -3], [11, 4.7]],
+  "hazards": [[-3, -8, 0.9], [14, -6, 0.9]],
+  "exit": [2.8, 4.5],
+  "medals": [20.15, 13.10, 8.55]
+}

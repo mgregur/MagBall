@@ -1,0 +1,13 @@
+{
+  "name": "Brake",
+  "hint": "Fly past below the pink star and let it push you down around the wall.",
+  "size": [30, 23],
+  "start": [-13, 6.4],
+  "anchors": [[-9, 6], [3, -8.3]],
+  "repellers": [[4.5, 5.5]],
+  "walls": [[-7.5, -0.25, 15, 2.5]],
+  "coins": [[-9, 8.5], [1.5, 1.5], [3, -10.8]],
+  "hazards": [[13.5, 8, 0.9], [13.5, 4, 0.9], [13.5, 0, 0.9], [13.5, -4, 0.9]],
+  "exit": [-2.7, -7.3],
+  "medals": [18.55, 12.05, 7.90]
+}
