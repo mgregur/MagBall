@@ -1,4 +1,5 @@
 # MagBall
+Web build: https://mgregur.github.io/MagBall/
 
 Swing a ball around anchor points in space, dodge the mines and reach the exit ring. The game is a series of
 levels, and finishing one opens the next two. Beat the medal times and the ghost of your own best run. Collecting all
